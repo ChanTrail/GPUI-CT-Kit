@@ -8,7 +8,12 @@
 //! persistent state, never decides when to fire — firing belongs to
 //! components, cadence to GPUI's `request_animation_frame`.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+// web-time 在原生平台就是 std::time::Instant，在 wasm32 浏览器使用
+// Performance.now，避免 std 未实现时钟时 panic。 / web-time is
+// std::time::Instant on native platforms and uses Performance.now in wasm32
+// browsers, avoiding the panic from std's unimplemented clock.
+use web_time::Instant;
 
 /// 指数衰减弹性插值器：无状态、可放在元素构建期逐帧调用。
 /// Exponential-decay spring interpolator: stateless, callable per frame

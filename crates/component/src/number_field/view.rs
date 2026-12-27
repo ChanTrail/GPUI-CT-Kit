@@ -119,7 +119,7 @@ impl NumberField {
 /// - `increment`（bool）：true 为加（右端）、false 为减（左端）/ true
 ///   for increment (right end), false for decrement (left end)
 /// - `enabled`（bool）：是否可用 / whether the button is enabled
-/// - `state`：Entity<SpinboxState> 状态实体 / state entity
+/// - `state`：`Entity<SpinboxState>` 状态实体 / state entity
 /// - `colors`：&ThemeColor 主题色 / theme colors
 ///
 /// 返回 / Returns：按钮元素 / the button element

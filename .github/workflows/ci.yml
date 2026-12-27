@@ -1,10 +1,13 @@
 # GPUI-CT-Kit 五平台持续集成 / GPUI-CT-Kit five-platform continuous integration.
 #
 # 组件库质量门：格式、许可元数据与 API 文档集中检查；五个桌面本家
-# runner 对真实锁定的 GPUI-CT git 依赖执行编译、Clippy 与测试。 /
-# Quality gate for the component library: formatting, license metadata and
-# API documentation are checked once, while five native desktop runners
-# compile, lint and test against the real locked GPUI-CT git dependency.
+# runner 对真实锁定的 GPUI-CT git 依赖执行编译、Clippy 与测试；独立
+# WebAssembly job 再验证 wasm32 代码生成、cdylib 链接、wasm-bindgen 胶水
+# 与 Node 实例化执行。 / Quality gate for the component library: formatting,
+# license metadata and API documentation are checked once, while five native
+# desktop runners compile, lint and test against the real locked GPUI-CT git
+# dependency; a separate WebAssembly job then verifies wasm32 code generation,
+# cdylib linking, wasm-bindgen glue and Node instantiation/execution.
 
 name: CI
 
@@ -36,18 +39,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.101.0
           components: rustfmt, clippy
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Install Linux system dependencies
         run: |
@@ -109,7 +112,7 @@ jobs:
       - name: Build API documentation
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --locked --workspace --no-deps
+        run: cargo doc --locked --workspace --no-deps --document-private-items
 
   # 五个本家平台分别编译并测试。组件行为大多无平台分支，但 GPUI 后端、
   # 字体/文本系统与 story 二进制的平台链接差异只能在本家 runner 上覆盖。 /
@@ -137,18 +140,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.101.0
           components: rustfmt, clippy
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
@@ -192,13 +195,90 @@ jobs:
           GPUI_LEAK_DETECTION: '1'
         run: cargo test --locked --workspace --no-fail-fast
 
+  # 组件库本身不依赖操作系统后端。这里分两层守 wasm32 消费契约：先让
+  # `gpui-ct-kit` 门面完成真实代码生成（而不只是 check），再以独立
+  # cdylib 消费 crate 完成链接、wasm-bindgen 胶水生成与 Node 实例化执行，
+  # 其中显式调用浏览器兼容单调时钟支撑的连击、淡入淡出与输入历史路径。
+  # 不拉入 story/gpui_platform：story 默认启用浏览器多线程，需要 nightly、
+  # atomics 与 shared-memory 构建配置；单线程 Web 平台本身的编译与浏览器
+  # 冒烟由 GPUI-CT 上游仓库负责，不属于本组件库的最小消费承诺。 / The
+  # component library itself does not depend on an OS backend. This job guards
+  # the wasm32 consumption contract in two layers: first the `gpui-ct-kit`
+  # facade completes real code generation (not merely check), then a separate
+  # cdylib consumer crate links, generates wasm-bindgen glue and instantiates
+  # it in Node, explicitly exercising the click-run, fade and input-history
+  # paths backed by the browser-compatible monotonic clock. It deliberately
+  # does not pull in story/gpui_platform: story enables browser multithreading
+  # by default and requires nightly, atomics and shared-memory build
+  # configuration; compiling the single-threaded Web platform itself and
+  # browser-smoking it are GPUI-CT's responsibility, not part of this component
+  # library's minimum consumption promise.
+  web:
+    name: WebAssembly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: 1.101.0
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+
+      # wasm-bindgen 主库版本在 test/wasm-smoke/Cargo.toml 中精确钉住；CLI
+      # 必须同版本，否则它会拒绝读取自定义段。下载 musl 静态二进制并核验
+      # 哈希，避免在 CI 中临时编译整套 wasm-bindgen-cli。 / The wasm-bindgen
+      # library version is pinned exactly in test/wasm-smoke/Cargo.toml; the
+      # CLI must match it or it refuses the custom sections. Download the musl
+      # static binary and verify its hash instead of compiling all of
+      # wasm-bindgen-cli in CI.
+      - name: Install wasm-bindgen CLI
+        env:
+          WASM_BINDGEN_VERSION: '0.2.131'
+          WASM_BINDGEN_SHA256: '98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862'
+        run: |
+          tools="$RUNNER_TEMP/wasm-bindgen-tool"
+          mkdir -p "$tools/bin"
+          cd "$tools"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --output wasm-bindgen.tar.gz \
+            "https://github.com/rustwasm/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "$WASM_BINDGEN_SHA256  wasm-bindgen.tar.gz" | sha256sum --check
+          tar -xzf wasm-bindgen.tar.gz
+          cp "wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl/wasm-bindgen" bin/
+          echo "$tools/bin" >> "$GITHUB_PATH"
+          "$tools/bin/wasm-bindgen" --version
+
+      - name: Build kit libraries for Wasm
+        run: cargo build --locked -p gpui-ct-kit --target wasm32-unknown-unknown
+
+      - name: Build and run the Wasm consumer smoke
+        run: |
+          cargo build --locked -p gpui-ct-kit-wasm-smoke --target wasm32-unknown-unknown
+          bindgen_out=target/wasm-smoke-bindgen
+          rm -rf "$bindgen_out"
+          wasm-bindgen --target nodejs --out-dir "$bindgen_out" \
+            target/wasm32-unknown-unknown/debug/gpui_ct_kit_wasm_smoke.wasm
+          node test/wasm-smoke/run-node.cjs "$bindgen_out/gpui_ct_kit_wasm_smoke.js"
+
   # 聚合结果为单一分支保护检查；矩阵任一腿失败都会使本 job 失败。 /
   # Aggregate the result into one branch-protection check; any failing matrix
   # leg fails this job.
   ci-pass:
     name: CI pass
     if: always()
-    needs: [quality, native]
+    needs: [quality, native, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -207,4 +287,4 @@ jobs:
           RESULTS: '${{ toJSON(needs) }}'
         run: |
           jq 'map_values(.result)' <<< "$RESULTS"
-          jq -e '.quality.result == "success" and .native.result == "success"' <<< "$RESULTS" > /dev/null
+          jq -e '.quality.result == "success" and .native.result == "success" and .web.result == "success"' <<< "$RESULTS" > /dev/null

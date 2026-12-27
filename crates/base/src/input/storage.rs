@@ -16,11 +16,12 @@
 
 /// 光标移动或选择所依据的文本单位。
 ///
-/// 重新导出自 [`gpui::TextBoundary`]；各变体说明参见该类型。
+/// 输入兼容层定义的文本边界类型；各变体说明参见类型定义。
 ///
 /// A unit of text that the caret moves or selects by.
 ///
-/// Re-exported from [`gpui::TextBoundary`]; see it for the variants.
+/// A text-boundary type defined by the input compatibility layer; see the
+/// type definition for its variants.
 pub use crate::input::TextBoundary;
 use crate::input::{utf8_to_utf16_offset, utf16_to_utf8_offset};
 use gpui::NavigationDirection;

@@ -25,10 +25,10 @@ use gpui_ct_kit_assets::IconName;
 ///
 /// Params：
 /// - `items`：&[SelectItem] 候选 / candidates
-/// - `selected`：&Option<SharedString> 当前选中 / current selection
-/// - `entity`：&Entity<SelectState> 状态实体 / state entity
+/// - `selected`：`&Option<SharedString>` 当前选中 / current selection
+/// - `entity`：`&Entity<SelectState>` 状态实体 / state entity
 /// - `colors`：&ThemeColor 主题色 / theme colors
-/// - `width`：Option<f32> 触发器宽度（浮层精确匹配）/ trigger width (exactly matched by the overlay)
+/// - `width`：`Option<f32>` 触发器宽度（浮层精确匹配）/ trigger width (exactly matched by the overlay)
 /// - `height`：f32 触发器高度（浮层纵向偏移联动）/ trigger height (drives the overlay's vertical offset)
 /// - `opens_up`：bool 浮层是否向上展开 / whether the overlay opens upward
 ///

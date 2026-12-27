@@ -1,0 +1,28 @@
+# WebAssembly 消费冒烟 crate / WebAssembly consumer-smoke crate
+#
+# 该包以真实下游方式依赖 umbrella 门面，并编译为 cdylib；CI 通过它验证
+# 组件库不只是能 `cargo check`，还能完成 wasm32 代码生成、链接与
+# wasm-bindgen 胶水生成。 / This package depends on the umbrella facade as a
+# real downstream consumer and compiles to a cdylib; CI uses it to verify that
+# the component library not only passes `cargo check`, but also completes
+# wasm32 code generation, linking and wasm-bindgen glue generation.
+
+[package]
+name = "gpui-ct-kit-wasm-smoke"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "WebAssembly consumer smoke tests for GPUI-CT-Kit / GPUI-CT-Kit 的 WebAssembly 消费冒烟"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gpui.workspace = true
+gpui-ct-kit.workspace = true
+# wasm-bindgen 主库与 CI 下载的 CLI 必须严格同版本，否则胶水生成会拒绝
+# 自定义段。 / The wasm-bindgen library and the CLI downloaded by CI must be
+# exactly the same version, or glue generation rejects the custom sections.
+wasm-bindgen = "=0.2.131"

@@ -49,14 +49,25 @@ ChanTrail 的 GPUI 组件库：**[GPUI-CT](https://github.com/ChanTrail/GPUI-CT)
 
 ### 依赖布局
 
-Cargo 从 GitHub 拉取 GPUI-CT，无需另行克隆。若本仓库位于应用的同级目录 `gpui-ct-kit`，在应用 `Cargo.toml` 中使用与 Kit 相同的 Git 地址和提交：
+Cargo 从 GitHub 拉取 GPUI-CT，无需另行克隆。若本仓库位于应用的同级目录 `gpui-ct-kit`，在应用 `Cargo.toml` 中使用与 Kit 相同的 Git 地址和提交（下面按桌面应用启用平台特性；WebAssembly 见下一节）：
 
 ```toml
 [dependencies]
-gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3" }
-gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", features = ["font-kit", "wayland", "x11"] }
+gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823" }
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", features = ["font-kit", "wayland", "x11"] }
 gpui-ct-kit = { path = "../gpui-ct-kit/crates/kit" }
 ```
+
+### WebAssembly 消费边界
+
+组件库本身不依赖 `gpui_platform`，`wasm32-unknown-unknown` 上可用 stable Rust 构建；CI 已验证 umbrella 的真实代码生成、cdylib 链接、wasm-bindgen 胶水与 Node 实例化。若应用把 `gpui_platform` 用于单线程浏览器或 CEF，必须关闭默认的 `multithreaded`：
+
+```toml
+[dependencies]
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "<与 gpui 相同的提交>", default-features = false }
+```
+
+需要位图解码时可显式追加 `features = ["image"]`。单线程目标不要再启用 `multithreaded`；上游 atomic/shared-memory 浏览器路径仍需 nightly、`build-std`、原子 rustflags 与 COOP/COEP 跨源隔离页面，该完整画廊冒烟由 GPUI-CT 仓库承担。
 
 ### Windows 进程清单
 
@@ -64,7 +75,7 @@ GPUI 的 Windows 对话框实现静态导入 `TaskDialogIndirect`；该入口只
 
 ```toml
 [target.'cfg(target_os = "windows")'.dependencies]
-gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", default-features = false, features = ["windows-manifest"] }
+gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", default-features = false, features = ["windows-manifest"] }
 ```
 
 本仓库的 story 画廊采用这种方式。已经嵌入自有清单（其中必须包含 Common Controls v6；通常也会声明 PerMonitorV2 DPI 感知）的应用不要重复启用 `windows-manifest`，避免多份清单在链接期冲突。
@@ -114,7 +125,7 @@ cargo run -p gpui-ct-kit-story
 
 ## 持续集成
 
-GitHub Actions `CI` 使用 Rust 1.101.0 在五类本家桌面 runner（Windows x86_64/ARM64、Linux x86_64/ARM64、macOS ARM64）执行锁定编译、release 模式 Clippy 与测试；Ubuntu 质量门统一执行 rustfmt、`GPL-3.0-only` 许可元数据核验与警告即错误的 API 文档构建。仓库根部 `rust-toolchain.toml` 与 CI 使用同一版本；`CI pass` 聚合 job 可作为分支保护的唯一必填检查。
+GitHub Actions `CI` 使用 Rust 1.101.0 在五类本家桌面 runner（Windows x86_64/ARM64、Linux x86_64/ARM64、macOS ARM64）执行锁定编译、release 模式 Clippy 与测试；Ubuntu 质量门统一执行 rustfmt、`GPL-3.0-only` 许可元数据核验与警告即错误的 API 文档构建。WebAssembly job 在 `wasm32-unknown-unknown` 上对 umbrella 门面执行真实代码生成构建，并构建 `test/wasm-smoke` cdylib：使用与库精确同版本的 wasm-bindgen CLI 生成胶水，再在 Node 中实例化并调用导出，覆盖组件库的 Wasm 链接、内嵌资产与浏览器兼容单调时钟（连击、淡入淡出、输入历史）消费契约；story/gpui_platform 的浏览器多线程画廊不属于本组件库的最小承诺，Web 平台本身的 stable/nightly 编译与 Chromium 冒烟由 GPUI-CT 仓库负责。仓库根部 `rust-toolchain.toml` 与 CI 使用同一版本；`CI pass` 聚合 job 可作为分支保护的唯一必填检查。
 
 ## 设计约定
 

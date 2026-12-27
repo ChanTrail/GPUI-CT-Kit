@@ -7,10 +7,12 @@
 //! undo stack length. Undo/redo are pure data-structure operations,
 //! independent of the GPUI element tree.
 use crate::input::CaretSelection;
-use std::{
-    ops::Range,
-    time::{Duration, Instant},
-};
+use std::{ops::Range, time::Duration};
+// web-time 在原生平台就是 std::time::Instant，在 wasm32 浏览器使用
+// Performance.now，避免 std 未实现时钟时 panic。 / web-time is
+// std::time::Instant on native platforms and uses Performance.now in wasm32
+// browsers, avoiding the panic from std's unimplemented clock.
+use web_time::Instant;
 
 /// [`EditableTextHistory::record`] 添加条目时强制的撤销栈上限。
 /// 当栈已达上限时，记录会丢弃最旧的条目。

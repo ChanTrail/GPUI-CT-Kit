@@ -60,14 +60,34 @@ The dependency direction is strictly downward; upward references are forbidden.
 
 Cargo fetches GPUI-CT from GitHub; no separate clone is needed. If this repository
 is checked out next to your app as `gpui-ct-kit`, use the same Git URL and revision
-as Kit in your application's `Cargo.toml`:
+as Kit in your application's `Cargo.toml` (the platform features below are for
+desktop applications; see the next section for WebAssembly):
 
 ```toml
 [dependencies]
-gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3" }
-gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", features = ["font-kit", "wayland", "x11"] }
+gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823" }
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", features = ["font-kit", "wayland", "x11"] }
 gpui-ct-kit = { path = "../gpui-ct-kit/crates/kit" }
 ```
+
+### WebAssembly consumption boundary
+
+The component library itself does not depend on `gpui_platform` and builds for
+`wasm32-unknown-unknown` on stable Rust; CI verifies real umbrella codegen,
+cdylib linking, wasm-bindgen glue and Node instantiation. If an application
+uses `gpui_platform` for a single-threaded browser or CEF target, it must
+disable the default `multithreaded` feature:
+
+```toml
+[dependencies]
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "<same revision as gpui>", default-features = false }
+```
+
+Add `features = ["image"]` explicitly when bitmap decoding is needed. Do not
+enable `multithreaded` for a single-threaded target; the upstream
+atomic/shared-memory browser path still requires nightly, `build-std`, atomic
+rustflags and a COOP/COEP cross-origin-isolated page, and that full gallery
+smoke belongs to the GPUI-CT repository.
 
 ### Windows process manifest
 
@@ -80,7 +100,7 @@ the same GPUI-CT revision:
 
 ```toml
 [target.'cfg(target_os = "windows")'.dependencies]
-gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", default-features = false, features = ["windows-manifest"] }
+gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", default-features = false, features = ["windows-manifest"] }
 ```
 
 The story gallery in this repository uses that arrangement. Applications that
@@ -136,7 +156,7 @@ matrices plus event echo).
 
 ## Continuous integration
 
-GitHub Actions `CI` uses Rust 1.101.0 to run locked compilation, release-mode Clippy and tests on five native desktop runners (Windows x86_64/ARM64, Linux x86_64/ARM64 and macOS ARM64). The Ubuntu quality gate runs rustfmt, verifies the `GPL-3.0-only` license metadata and builds API documentation with warnings fatal. The repository-root `rust-toolchain.toml` pins the same version as CI; the aggregate `CI pass` job can be the single required branch-protection check.
+GitHub Actions `CI` uses Rust 1.101.0 to run locked compilation, release-mode Clippy and tests on five native desktop runners (Windows x86_64/ARM64, Linux x86_64/ARM64 and macOS ARM64). The Ubuntu quality gate runs rustfmt, verifies the `GPL-3.0-only` license metadata and builds API documentation with warnings fatal. The WebAssembly job performs a real codegen build of the umbrella facade for `wasm32-unknown-unknown` and builds the `test/wasm-smoke` cdylib: it generates glue with a wasm-bindgen CLI exactly matching the library version, then instantiates and calls the exports in Node, covering the component library's Wasm link, embedded-asset and browser-compatible monotonic-clock consumption contract (click runs, fades and input history). The story/gpui_platform browser-multithreading gallery is not part of this component library's minimum promise; stable/nightly compilation and Chromium smoke coverage of the Web platform itself belong to the GPUI-CT repository. The repository-root `rust-toolchain.toml` pins the same version as CI; the aggregate `CI pass` job can be the single required branch-protection check.
 
 ## Design conventions
 

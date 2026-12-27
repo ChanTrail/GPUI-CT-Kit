@@ -8,7 +8,12 @@
 //! no styling and assume nothing about upper-level entity types.
 
 use gpui::{MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, px};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+// web-time 在原生平台就是 std::time::Instant，在 wasm32 浏览器使用
+// Performance.now，避免 std 未实现时钟时 panic。 / web-time is
+// std::time::Instant on native platforms and uses Performance.now in wasm32
+// browsers, avoiding the panic from std's unimplemented clock.
+use web_time::Instant;
 
 /// 双击判定的时间窗。 / Time window for double-click detection.
 pub const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(500);

@@ -19,6 +19,9 @@ members = [
     "crates/component",
     "crates/kit",
     "crates/story",
+    # WebAssembly cdylib 链接/胶水消费冒烟；不属于五层运行架构。 /
+    # WebAssembly cdylib link/glue consumer smoke; not part of the five-layer runtime architecture.
+    "test/wasm-smoke",
 ]
 default-members = ["crates/story"]
 resolver = "2"
@@ -30,20 +33,25 @@ repository = "https://github.com/ChanTrail/GPUI-CT-Kit"
 
 # 两个包须使用同一远程提交。 / Keep both packages on the same remote revision.
 [workspace.dependencies]
-gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3" }
+gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823" }
 # 仅 story 画廊二进制需要平台引导；库 crate 不依赖。 / Only the story
 # gallery binary needs the platform bootstrap; library crates do not.
-gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", features = ["font-kit", "wayland", "x11"] }
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", features = ["font-kit", "wayland", "x11"] }
 # story 需要以同一提交直接声明 Windows 后端，只用于打开它的
 # `windows-manifest` 特性；代码仍只通过 gpui_platform 使用平台能力。 /
 # The story declares the Windows backend at the same revision solely to turn
 # on its `windows-manifest` feature; code still uses platform capabilities
 # only through gpui_platform.
-gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", default-features = false }
+gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "a0b3bfa0b2e72fa2ef9aee586e86d5354cb96823", default-features = false }
 gpui-ct-kit-base = { path = "crates/base", version = "0.1.0" }
 gpui-ct-kit-component = { path = "crates/component", version = "0.1.0" }
 gpui-ct-kit = { path = "crates/kit", version = "0.1.0" }
 gpui-ct-kit-assets = { path = "crates/assets", version = "0.1.0" }
+# `wasm32-unknown-unknown` 的 `std::time::Instant::now` 会 panic；web-time
+# 在原生平台零依赖转发 std，在浏览器改用 Performance.now。 / On
+# `wasm32-unknown-unknown`, `std::time::Instant::now` panics; web-time forwards
+# to std with no dependency on native platforms and uses Performance.now in browsers.
+web-time = "1"
 
 # GPUI 实例化 Taffy 泛型布局代码，两者都需要优化档位才能守住帧预算。
 # GPUI instantiates Taffy's generic layout code; both need optimization to
