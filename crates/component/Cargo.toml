@@ -1,0 +1,19 @@
+# styled 组件 crate / Styled components crate
+[package]
+name = "gpui-ct-kit-component"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Styled components for GPUI-CT-Kit / GPUI-CT-Kit 的 styled 组件"
+
+[dependencies]
+gpui.workspace = true
+gpui-ct-kit-assets.workspace = true
+gpui-ct-kit-base.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+# 查看器测试构造 RenderImage 纹理需要 image 帧类型。 / viewer tests need
+# image frame types to construct RenderImage textures.
+image = { version = "0.25", default-features = false }

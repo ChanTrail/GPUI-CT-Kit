@@ -1,0 +1,49 @@
+# GPUI-CT-Kit — GPUI-CT 的组件库工作区 / Component-library workspace for GPUI-CT.
+#
+# 五层架构（对齐 longbridge/gpui-kit 的写法）：
+# The five-layer architecture (mirroring longbridge/gpui-kit):
+#
+#   kit       —— umbrella 门面：应用唯一需要的依赖 / umbrella facade, the only dependency apps need
+#   component —— styled 组件层：shadcn 风格皮肤 / styled components, shadcn-style skins
+#   base      —— 无样式行为层：交互原语与状态机 / unstyled behavior primitives and state machines
+#   assets    —— lucide 图标集与 AssetSource / lucide icon set and the AssetSource
+#   story     —— 组件画廊（开发门户） / component gallery (development portal)
+#
+# Behavior belongs to the foundation. Presentation belongs to the application.
+# 行为归基础层，呈现归应用层。
+
+[workspace]
+members = [
+    "crates/assets",
+    "crates/base",
+    "crates/component",
+    "crates/kit",
+    "crates/story",
+]
+default-members = ["crates/story"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/ChanTrail/GPUI-CT-Kit"
+
+# 两个包须使用同一远程提交。 / Keep both packages on the same remote revision.
+[workspace.dependencies]
+gpui = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3" }
+# 仅 story 画廊二进制需要平台引导；库 crate 不依赖。 / Only the story
+# gallery binary needs the platform bootstrap; library crates do not.
+gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", features = ["font-kit", "wayland", "x11"] }
+gpui-ct-kit-base = { path = "crates/base", version = "0.1.0" }
+gpui-ct-kit-component = { path = "crates/component", version = "0.1.0" }
+gpui-ct-kit = { path = "crates/kit", version = "0.1.0" }
+gpui-ct-kit-assets = { path = "crates/assets", version = "0.1.0" }
+
+# GPUI 实例化 Taffy 泛型布局代码，两者都需要优化档位才能守住帧预算。
+# GPUI instantiates Taffy's generic layout code; both need optimization to
+# keep the frame budget.
+[profile.dev.package.gpui]
+opt-level = 3
+
+[profile.dev.package.taffy]
+opt-level = 3

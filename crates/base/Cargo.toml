@@ -1,0 +1,17 @@
+# 无样式行为层 / Unstyled behavior layer
+[package]
+name = "gpui-ct-kit-base"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Unstyled behavior primitives for GPUI-CT-Kit / GPUI-CT-Kit 的无样式行为原语"
+
+[dependencies]
+gpui.workspace = true
+smallvec = "1"
+unicode-segmentation = "1"
+anyhow = "1"
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }

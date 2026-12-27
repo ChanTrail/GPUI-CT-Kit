@@ -1,0 +1,14 @@
+# 组件画廊 / Component gallery
+[package]
+name = "gpui-ct-kit-story"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Component gallery and development portal for GPUI-CT-Kit / GPUI-CT-Kit 组件画廊"
+
+[dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui-ct-kit.workspace = true
+gpui-ct-kit-assets.workspace = true

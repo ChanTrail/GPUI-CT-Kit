@@ -1,0 +1,17 @@
+# umbrella 门面 crate / Umbrella facade crate
+[package]
+name = "gpui-ct-kit"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "GPUI-CT-Kit umbrella facade: the only dependency applications need / 应用唯一需要的依赖门面"
+
+[dependencies]
+gpui.workspace = true
+gpui-ct-kit-base.workspace = true
+gpui-ct-kit-component.workspace = true
+gpui-ct-kit-assets.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }

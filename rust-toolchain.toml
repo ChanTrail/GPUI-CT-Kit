@@ -1,0 +1,8 @@
+# GPUI-CT-Kit 的本地开发工具链；与 CI 钉版保持一致，避免 rustfmt/Clippy
+# 版本漂移。 / Local development toolchain for GPUI-CT-Kit; kept aligned
+# with the CI pin to avoid rustfmt/Clippy version drift.
+
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

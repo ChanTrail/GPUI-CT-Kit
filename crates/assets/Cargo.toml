@@ -1,0 +1,11 @@
+# lucide 图标资产 crate / Lucide icon assets crate
+[package]
+name = "gpui-ct-kit-assets"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Lucide icon assets for GPUI-CT-Kit / GPUI-CT-Kit 的 lucide 图标资产"
+
+[dependencies]
+gpui.workspace = true
