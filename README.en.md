@@ -69,6 +69,26 @@ gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca
 gpui-ct-kit = { path = "../gpui-ct-kit/crates/kit" }
 ```
 
+### Windows process manifest
+
+GPUI's Windows dialog implementation statically imports `TaskDialogIndirect`,
+an entry point provided only by Common Controls v6. Without a process manifest,
+Windows loads v5 instead, and the process can exit before entering `main` with
+`0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`). Windows applications that do not
+embed their own manifest should explicitly enable GPUI's embedded manifest at
+the same GPUI-CT revision:
+
+```toml
+[target.'cfg(target_os = "windows")'.dependencies]
+gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", default-features = false, features = ["windows-manifest"] }
+```
+
+The story gallery in this repository uses that arrangement. Applications that
+already embed their own manifest (which must include Common Controls v6 and
+usually declares PerMonitorV2 DPI awareness) should not enable
+`windows-manifest` as well, because multiple manifests can conflict at link
+time.
+
 ### Startup sequence
 
 ```rust,ignore

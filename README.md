@@ -58,6 +58,17 @@ gpui_platform = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca
 gpui-ct-kit = { path = "../gpui-ct-kit/crates/kit" }
 ```
 
+### Windows 进程清单
+
+GPUI 的 Windows 对话框实现静态导入 `TaskDialogIndirect`；该入口只由 Common Controls v6 提供。应用没有进程清单时，Windows 会加载 v5，进程甚至会在进入 `main` 前以 `0xc0000139`（`STATUS_ENTRYPOINT_NOT_FOUND`）退出。未嵌入自有清单的 Windows 应用应在同一 GPUI-CT 提交上显式启用 GPUI 的内嵌清单：
+
+```toml
+[target.'cfg(target_os = "windows")'.dependencies]
+gpui_platform_windows = { git = "https://github.com/ChanTrail/GPUI-CT.git", rev = "153ca3ddb21c22f7c23014dab91b7debd43629c3", default-features = false, features = ["windows-manifest"] }
+```
+
+本仓库的 story 画廊采用这种方式。已经嵌入自有清单（其中必须包含 Common Controls v6；通常也会声明 PerMonitorV2 DPI 感知）的应用不要重复启用 `windows-manifest`，避免多份清单在链接期冲突。
+
 ### 启动序列
 
 ```rust,ignore

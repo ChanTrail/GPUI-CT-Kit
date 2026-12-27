@@ -12,3 +12,16 @@ gpui.workspace = true
 gpui_platform.workspace = true
 gpui-ct-kit.workspace = true
 gpui-ct-kit-assets.workspace = true
+
+# GPUI 的 Windows 对话框实现静态导入 `TaskDialogIndirect`。该入口只存在于
+# Common Controls v6；没有进程清单时 Windows 会加载 v5，进程在 `main` 前以
+# 0xc0000139（STATUS_ENTRYPOINT_NOT_FOUND）退出。story 自身不维护定制清单，
+# 因此显式启用 GPUI 提供的内嵌清单（同时声明 PerMonitorV2 DPI 感知）。 /
+# GPUI's Windows dialog implementation statically imports
+# `TaskDialogIndirect`. That entry point exists only in Common Controls v6;
+# without a process manifest Windows loads v5, so the process exits before
+# `main` with 0xc0000139 (STATUS_ENTRYPOINT_NOT_FOUND). The story does not
+# maintain a custom manifest, so it explicitly enables GPUI's embedded
+# manifest (which also declares PerMonitorV2 DPI awareness).
+[target.'cfg(target_os = "windows")'.dependencies]
+gpui_platform_windows = { workspace = true, features = ["windows-manifest"] }
